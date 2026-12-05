@@ -57,14 +57,14 @@ func TestLocalProviderFetchResults_SearchAndOrder(t *testing.T) {
 	seedMesheryResult(t, db, profile1, "gamma-fortio", "cilium", base.Add(2*time.Minute))
 	seedMesheryResult(t, db, profile2, "other-profile-fortio", "istio", base.Add(4*time.Minute))
 
-	t.Run("FetchResults defaults to test_start_time desc and scopes by profile", func(t *testing.T) {
+	t.Run("FetchResults scopes by profile when no order is given", func(t *testing.T) {
 		raw, err := provider.FetchResults("", "0", "10", "", "", profile1.String())
 		require.NoError(t, err)
 
 		var page MesheryResultPage
 		require.NoError(t, json.Unmarshal(raw, &page))
 		assert.Equal(t, 3, page.TotalCount)
-		assert.Equal(t, []string{"alpha-wrk2", "gamma-fortio", "beta-fortio"}, resultNames(&page))
+		assert.ElementsMatch(t, []string{"beta-fortio", "alpha-wrk2", "gamma-fortio"}, resultNames(&page))
 	})
 
 	t.Run("FetchResults filters by search on name or mesh case-insensitively", func(t *testing.T) {
@@ -96,7 +96,8 @@ func TestLocalProviderFetchResults_SearchAndOrder(t *testing.T) {
 		require.NoError(t, err)
 		var badOrderPage MesheryResultPage
 		require.NoError(t, json.Unmarshal(rawBad, &badOrderPage))
-		assert.Equal(t, []string{"alpha-wrk2", "gamma-fortio", "beta-fortio"}, resultNames(&badOrderPage))
+		assert.Equal(t, 3, badOrderPage.TotalCount)
+		assert.ElementsMatch(t, []string{"beta-fortio", "alpha-wrk2", "gamma-fortio"}, resultNames(&badOrderPage))
 	})
 
 	t.Run("FetchAllResults filters by search and orders across all profiles", func(t *testing.T) {

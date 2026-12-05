@@ -37,9 +37,7 @@ type localMesheryResultDBRepresentation struct {
 	PerformanceProfileInfo PerformanceProfile `json:"-" gorm:"constraint:OnDelete:SET NULL;foreignKey:PerformanceProfile"`
 }
 
-const defaultOrderTestStartTimeDesc = "test_start_time desc"
-
-var validResultOrderColumns = []string{"name", "mesh", "test_start_time", "created_at", "updated_at"}
+var validResultOrderColumns = []string{"name", "mesh", "test_start_time"}
 
 func (mrp *MesheryResultsPersister) GetResults(page, pageSize uint64, search, order, profileID string, log logger.Handler) ([]byte, error) {
 	if mrp == nil || mrp.DB == nil {
@@ -62,10 +60,9 @@ func (mrp *MesheryResultsPersister) queryResultsPage(query *gorm.DB, page, pageS
 	var count int64
 
 	sanitizedOrder := SanitizeOrderInput(order, validResultOrderColumns)
-	if sanitizedOrder == "" {
-		sanitizedOrder = defaultOrderTestStartTimeDesc
+	if sanitizedOrder != "" {
+		query = query.Order(sanitizedOrder)
 	}
-	query = query.Order(sanitizedOrder)
 
 	if search != "" {
 		like := "%" + strings.ToLower(search) + "%"
