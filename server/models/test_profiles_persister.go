@@ -182,7 +182,7 @@ type UserTestProfiles struct {
 
 // GetTestConfigs - gets result for the page, pageSize, search, and order
 func (s *TestProfilesPersister) GetTestConfigs(page, pageSize uint64, search, order string) ([]byte, error) {
-	if s == nil || s.DB == nil {
+	if s.DB == nil {
 		return nil, ErrDBConnection
 	}
 

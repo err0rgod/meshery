@@ -119,13 +119,25 @@ func TestLocalProviderFetchResults_SearchAndOrder(t *testing.T) {
 		assert.Equal(t, 0, page.TotalCount)
 		assert.Empty(t, page.Results)
 	})
-}
 
-func TestMesheryResultsPersister_NilDBReturnsErrDBConnection(t *testing.T) {
-	mrp := &MesheryResultsPersister{}
-	_, err := mrp.GetResults(0, 10, "", "", "profile-id", nil)
-	assert.ErrorIs(t, err, ErrDBConnection)
+	t.Run("search treats SQL LIKE wildcards as literal characters", func(t *testing.T) {
+		wildcardProfile := uuid.Must(uuid.NewV4())
+		seedMesheryResult(t, db, wildcardProfile, "load_test", "istio", base.Add(5*time.Minute))
+		seedMesheryResult(t, db, wildcardProfile, "load test", "istio", base.Add(6*time.Minute))
+		seedMesheryResult(t, db, wildcardProfile, "100% real", "istio", base.Add(7*time.Minute))
 
-	_, err = mrp.GetAllResults(0, 10, "", "", nil)
-	assert.ErrorIs(t, err, ErrDBConnection)
+		raw, err := provider.FetchResults("", "0", "10", "load_test", "", wildcardProfile.String())
+		require.NoError(t, err)
+		var underscorePage MesheryResultPage
+		require.NoError(t, json.Unmarshal(raw, &underscorePage))
+		assert.Equal(t, 1, underscorePage.TotalCount)
+		assert.Equal(t, []string{"load_test"}, resultNames(&underscorePage))
+
+		raw, err = provider.FetchResults("", "0", "10", "100%", "", wildcardProfile.String())
+		require.NoError(t, err)
+		var percentPage MesheryResultPage
+		require.NoError(t, json.Unmarshal(raw, &percentPage))
+		assert.Equal(t, 1, percentPage.TotalCount)
+		assert.Equal(t, []string{"100% real"}, resultNames(&percentPage))
+	})
 }

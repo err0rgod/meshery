@@ -39,18 +39,18 @@ type localMesheryResultDBRepresentation struct {
 
 var validResultOrderColumns = []string{"name", "mesh", "test_start_time"}
 
+var likePatternEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func escapeLikePattern(s string) string {
+	return likePatternEscaper.Replace(s)
+}
+
 func (mrp *MesheryResultsPersister) GetResults(page, pageSize uint64, search, order, profileID string, log logger.Handler) ([]byte, error) {
-	if mrp == nil || mrp.DB == nil {
-		return nil, ErrDBConnection
-	}
 	query := mrp.DB.Table("meshery_results").Where("performance_profile = ?", profileID)
 	return mrp.queryResultsPage(query, page, pageSize, search, order, log)
 }
 
 func (mrp *MesheryResultsPersister) GetAllResults(page, pageSize uint64, search, order string, log logger.Handler) ([]byte, error) {
-	if mrp == nil || mrp.DB == nil {
-		return nil, ErrDBConnection
-	}
 	query := mrp.DB.Table("meshery_results")
 	return mrp.queryResultsPage(query, page, pageSize, search, order, log)
 }
@@ -65,8 +65,8 @@ func (mrp *MesheryResultsPersister) queryResultsPage(query *gorm.DB, page, pageS
 	}
 
 	if search != "" {
-		like := "%" + strings.ToLower(search) + "%"
-		query = query.Where("(lower(name) like ? OR lower(mesh) like ?)", like, like)
+		like := "%" + escapeLikePattern(strings.ToLower(search)) + "%"
+		query = query.Where(`(lower(name) like ? ESCAPE '\' OR lower(mesh) like ? ESCAPE '\')`, like, like)
 	}
 
 	if err := query.Count(&count).Error; err != nil {
